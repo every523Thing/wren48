@@ -1,7 +1,7 @@
 # Three.js models from prompt images
 
-Each prompt image is drafted by the newest supported model through the competition witness and then reworked in gated rounds.
-A rewrite is kept only when its renders get closer to the image, and the returned module is tilted to the photo's viewing angle.
+Each prompt image is drafted by the newest supported model through the competition witness, rewritten in full for the early
+rounds and then patched only where the renders still differ from the image; the returned module is tilted to the photo's viewing angle.
 When the photo shows a low object from above, the chosen module is pitched toward the camera before it is handed back
 (renders only, no model calls; `miner404/tilt.py`).
 
