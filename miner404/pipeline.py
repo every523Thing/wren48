@@ -80,7 +80,8 @@ SPEED_REPAIR_ID = 9770  # the speed repair of a module whose texture work is ove
 SPEED_HINTS = 4  # heaviest pixel loops named in the speed repair's request
 SPEED_FALLBACKS = 24  # earlier modules whose texture work is estimated when the shipped one stays over the limit
 # Below the full limit (budget.LOW_BUDGET):
-GATE_LOW_MAX_OUTPUT = 4096  # a gate ask's output cap (its JSON reply stays far below it)
+GATE_LOW_MAX_OUTPUT = 1500  # a gate ask's output cap (its JSON reply stays far below it)
+PATCH_LOW_MAX_OUTPUT = 12000  # a patch edit's output cap at high effort (recorded high patches: at most 8,305); xhigh keeps its cap
 # output tokens held for a module-writing call beyond the module it rewrites (a whole rewrite), and for a patch edit;
 # both are capped at RESERVE_OUTPUT's standard reserve. The requests keep their output caps.
 SIZED_EXTRA = {"high": 8000, "xhigh": 20000, "max": 30000}
@@ -1113,6 +1114,8 @@ class Pipeline:
         ])
         if patch_edit:
             call.instructions = prompts.patch_instructions(self.instructions)
+            if LOW_BUDGET and effort == "high":  # below the full limit a high patch edit's request is capped lower
+                call.max_output_tokens = min(call.max_output_tokens, PATCH_LOW_MAX_OUTPUT)
         if LOW_BUDGET:  # held at the parent module's size plus an allowance; the request keeps its output cap
             call.reserve_output = sized_output(model, effort, patch_edit, len(parent.raw) / MODULE_CHARS_PER_TOKEN,
                                                call.max_output_tokens)
@@ -1287,7 +1290,8 @@ class Pipeline:
             return ""
         agreed = None  # no second read (nothing legible, or the read failed): the first read is kept as is
         if any(readable(item.get("text", "")) for item in items[:12]):
-            check = Call(TEXT_CHECK_ID, SOL_TEXT, prompts.TR_SYSTEM, content, "max", 16384, text=prompts.tr_schema())
+            check = Call(TEXT_CHECK_ID, SOL_TEXT, prompts.TR_SYSTEM, content, "high" if LOW_BUDGET else "max", 16384,
+                         text=prompts.tr_schema())  # below the full limit at high (a max read can run into its cap)
             try:
                 second = self.run_stage(pool, [check])[0]
                 agreed = {text_key(c.get("text", "")) for c in json.loads(second.output_text)["texts"]} if second is not None else None
